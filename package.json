@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "node server.js",
-    "build": "mkdir -p public && cp index.html about.html styles.css script-api.js microsoftoutlook.svg public/",
+    "build": "mkdir -p public && cp index.html about.html signup.html reset-password.html styles.css script-api.js script-signup.js script-reset-password.js microsoftoutlook.svg public/",
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -36,6 +36,6 @@
     "esbuild": "^0.28.2"
   },
   "engines": {
-    "node": "25.5.0"
+    "node": "24.22.1"
   }
 }

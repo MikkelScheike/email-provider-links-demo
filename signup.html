@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create your account (Demo) - Email Provider Links</title>
+    <meta
+      name="description"
+      content="A realistic signup flow demo showing how email-provider-links sends users straight to their inbox after registration."
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Skip navigation link for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="container">
+      <main id="main-content" class="signup-card auth-card">
+        <div class="demo-title">
+          <h2>Create your account (Demo)</h2>
+        </div>
+
+        <!-- Step 1: Account details -->
+        <section class="auth-step" id="stepAccount">
+          <form
+            class="auth-form"
+            id="signupFlowForm"
+            method="post"
+            action="/signup.html"
+            novalidate
+          >
+            <div class="field">
+              <label for="signupEmail">Email address</label>
+              <input
+                type="email"
+                id="signupEmail"
+                name="username"
+                required
+                placeholder="jane@gmail.com"
+                autocomplete="username"
+                inputmode="email"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="field">
+              <label for="signupPassword">Password</label>
+              <div class="password-field">
+                <input
+                  type="password"
+                  id="signupPassword"
+                  name="new-password"
+                  required
+                  minlength="8"
+                  placeholder="At least 8 characters"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-target="signupPassword"
+                  aria-label="Show password"
+                >
+                  👁️
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="confirmPassword">Confirm password</label>
+              <div class="password-field">
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  name="confirm-password"
+                  required
+                  minlength="8"
+                  placeholder="Re-enter your password"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-target="confirmPassword"
+                  aria-label="Show password"
+                >
+                  👁️
+                </button>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="agreeTerms" required />
+              <span>I agree to the Terms of Service and Privacy Policy</span>
+            </label>
+
+            <div
+              class="field-error"
+              id="signupError"
+              role="alert"
+              aria-live="polite"
+            ></div>
+
+            <button type="submit" class="signup-btn full-width" id="signupFlowBtn">
+              <span class="btn-text">Create account</span>
+              <span class="btn-spinner"></span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Step 2: Verify email (populated by script-signup.js) -->
+        <section class="auth-step" id="stepVerify" hidden></section>
+
+        <div class="auth-links">
+          <a href="/">← Back to interactive demo</a>
+          <a href="/reset-password.html">Try the password reset flow →</a>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <p>
+          Developed by
+          <a href="https://mikkelscheike.com" target="_blank">Mikkel Scheike</a>
+        </p>
+      </footer>
+    </div>
+
+    <script src="script-signup.js"></script>
+  </body>
+</html>

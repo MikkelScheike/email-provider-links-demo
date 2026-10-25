@@ -9,6 +9,10 @@ const resultsSection = document.getElementById("resultsSection");
 const providerDetection = document.getElementById("providerDetection");
 const modeToggle = document.getElementById("modeToggle");
 const extendedToggle = document.getElementById("extendedToggle");
+const debugSidebar = document.getElementById("debugSidebar");
+const debugSidebarContent = document.getElementById("debugSidebarContent");
+const debugSidebarClose = document.getElementById("debugSidebarClose");
+const flowMenu = document.querySelector(".flow-menu");
 
 if (signupForm) {
   signupForm.setAttribute("novalidate", "novalidate");
@@ -39,6 +43,10 @@ function setMode(isBehindTheScenes) {
     if (extendedSwitch) {
       extendedSwitch.classList.toggle("disabled", !behindTheScenesMode);
     }
+  }
+
+  if (!behindTheScenesMode) {
+    hideDebugSidebar();
   }
 
   if (currentDetectedProvider) {
@@ -311,6 +319,39 @@ function clearProviderDetectionUI() {
 // Clear results section
 function clearResults() {
   resultsSection.innerHTML = "";
+  hideDebugSidebar();
+}
+
+// Show the "Behind the scenes" raw request/response panel in the
+// independently-scrollable sidebar instead of inline in the results card.
+function showDebugSidebar(html) {
+  if (!debugSidebar || !debugSidebarContent) return;
+  debugSidebarContent.innerHTML = html;
+  debugSidebar.hidden = false;
+  document.body.classList.add("has-debug-sidebar");
+}
+
+function hideDebugSidebar() {
+  if (!debugSidebar || !debugSidebarContent) return;
+  debugSidebar.hidden = true;
+  debugSidebarContent.innerHTML = "";
+  document.body.classList.remove("has-debug-sidebar");
+}
+
+if (debugSidebarClose) {
+  debugSidebarClose.addEventListener("click", () => {
+    if (modeToggle) modeToggle.checked = false;
+    setMode(false);
+  });
+}
+
+// Close the "More demos" dropdown when clicking outside of it
+if (flowMenu) {
+  document.addEventListener("click", (event) => {
+    if (flowMenu.open && !flowMenu.contains(event.target)) {
+      flowMenu.open = false;
+    }
+  });
 }
 
 // Button state management
@@ -504,48 +545,6 @@ function showInlineResults(email) {
         cardClass = "business";
       }
 
-      const resultData = JSON.stringify(currentDetectedProvider, null, 2);
-
-      let behindTheScenesPanel = "";
-      if (behindTheScenesMode) {
-        const debugData = lastApiDebug
-          ? JSON.stringify(
-              {
-                url: lastApiDebug.url,
-                method: lastApiDebug.method,
-                status: lastApiDebug.status,
-                ok: lastApiDebug.ok,
-                durationMs: lastApiDebug.durationMs,
-                requestBody: lastApiDebug.requestBody,
-              },
-              null,
-              2,
-            )
-          : null;
-
-        behindTheScenesPanel = `
-                <div class="debug-panel" aria-label="Behind the scenes">
-                    <div class="debug-panel-title">Behind the scenes</div>
-                    ${
-                      lastApiDebug
-                        ? `
-                        <div class="debug-grid">
-                            <div class="debug-item">
-                                <div class="debug-label">Request</div>
-                                <pre class="debug-pre">${debugData}</pre>
-                            </div>
-                            <div class="debug-item">
-                                <div class="debug-label">Raw response</div>
-                                <pre class="debug-pre">${resultData}</pre>
-                            </div>
-                        </div>
-                    `
-                        : ""
-                    }
-                </div>
-            `;
-      }
-
       content = `
             <div class="results-card ${cardClass}">
                 <div class="results-header">
@@ -605,7 +604,6 @@ function showInlineResults(email) {
                                 }
                             </div>
                         </div>
-                        ${behindTheScenesPanel}
                     `
                         : ""
                     }
@@ -618,9 +616,7 @@ function showInlineResults(email) {
                     </button>
                 `
                     : `
-                    <button class="inbox-button disabled" disabled style="opacity: 0.5; cursor: not-allowed; background: #9ca3af;">
-                        No direct inbox link available
-                    </button>
+                    <p class="inbox-fallback">Check your email</p>
                 `
                 }
             </div>
@@ -632,55 +628,6 @@ function showInlineResults(email) {
       const errorMessage = hasError
         ? currentDetectedProvider.error.message
         : null;
-
-      // Handle error or unknown provider case
-      const displayResult = currentDetectedProvider || {
-        provider: null,
-        email: email,
-        loginUrl: null,
-      };
-
-      const resultData = JSON.stringify(displayResult, null, 2);
-
-      let behindTheScenesPanel = "";
-      if (behindTheScenesMode) {
-        const debugData = lastApiDebug
-          ? JSON.stringify(
-              {
-                url: lastApiDebug.url,
-                method: lastApiDebug.method,
-                status: lastApiDebug.status,
-                ok: lastApiDebug.ok,
-                durationMs: lastApiDebug.durationMs,
-                requestBody: lastApiDebug.requestBody,
-              },
-              null,
-              2,
-            )
-          : null;
-
-        behindTheScenesPanel = `
-                <div class="debug-panel" aria-label="Behind the scenes">
-                    <div class="debug-panel-title">Behind the scenes</div>
-                    ${
-                      lastApiDebug
-                        ? `
-                        <div class="debug-grid">
-                            <div class="debug-item">
-                                <div class="debug-label">Request</div>
-                                <pre class="debug-pre">${debugData}</pre>
-                            </div>
-                            <div class="debug-item">
-                                <div class="debug-label">Raw response</div>
-                                <pre class="debug-pre">${resultData}</pre>
-                            </div>
-                        </div>
-                    `
-                        : ""
-                    }
-                </div>
-            `;
-      }
 
       // Show error message if there's an error, otherwise show unknown provider
       if (hasError) {
@@ -696,7 +643,6 @@ function showInlineResults(email) {
                     <div class="results-content">
                         <p><strong>${errorMessage || "Invalid email address"}</strong></p>
                         <p style="margin-top: 0.5rem; color: #86868b; font-size: 0.9375rem;">Please check your email address and try again.</p>
-                        ${behindTheScenesMode ? behindTheScenesPanel : ""}
                     </div>
                     <button class="inbox-button disabled" disabled>
                         Invalid email address
@@ -715,14 +661,49 @@ function showInlineResults(email) {
                     </div>
                     <div class="results-content">
                         <p>Your email <strong>${email}</strong> is from an unknown provider, but we'll still send the verification email!</p>
-                        ${behindTheScenesMode ? behindTheScenesPanel : ""}
                     </div>
-                    <button class="inbox-button disabled" disabled>
-                        Please check your email application
-                    </button>
+                    <p class="inbox-fallback">Check your email</p>
                 </div>
             `;
       }
+    }
+
+    // Update the "Behind the scenes" sidebar (independent of the card
+    // content above) so raw request/response JSON can be scrolled on its
+    // own, for both standard and extended mode.
+    if (behindTheScenesMode && lastApiDebug) {
+      const debugRequest = JSON.stringify(
+        {
+          url: lastApiDebug.url,
+          method: lastApiDebug.method,
+          status: lastApiDebug.status,
+          ok: lastApiDebug.ok,
+          durationMs: lastApiDebug.durationMs,
+          requestBody: lastApiDebug.requestBody,
+        },
+        null,
+        2,
+      );
+      const debugResponse = JSON.stringify(
+        currentDetectedProvider || { provider: null, email, loginUrl: null },
+        null,
+        2,
+      );
+
+      showDebugSidebar(`
+        <div class="debug-grid">
+          <div class="debug-item">
+            <div class="debug-label">Request</div>
+            <pre class="debug-pre">${debugRequest}</pre>
+          </div>
+          <div class="debug-item">
+            <div class="debug-label">Raw response</div>
+            <pre class="debug-pre">${debugResponse}</pre>
+          </div>
+        </div>
+      `);
+    } else {
+      hideDebugSidebar();
     }
 
     providerDetection.innerHTML = content;
