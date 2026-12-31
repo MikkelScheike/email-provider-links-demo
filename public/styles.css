@@ -66,6 +66,7 @@ body {
   color: var(--color-text);
   line-height: 1.6;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 2rem;
@@ -121,6 +122,7 @@ body::before {
 
 /* Signup Card */
 .signup-card {
+  position: relative;
   background: var(--color-bg-card);
   border-radius: var(--radius-lg);
   padding: 3rem 3.5rem;
@@ -165,6 +167,10 @@ body::before {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   transition: opacity 0.2s ease;
+}
+
+.mode-switch + .mode-switch {
+  margin-top: 0.75rem;
 }
 
 .mode-switch.disabled {
@@ -821,6 +827,14 @@ body:not(.extended) .mode-label[data-mode="standard"] {
   transform: scale(0.99);
 }
 
+.inbox-fallback {
+  margin-top: 1rem;
+  text-align: center;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
 /* Business email styling */
 .results-card.business {
   background: var(--color-bg-card);
@@ -915,6 +929,424 @@ body:not(.extended) .mode-label[data-mode="standard"] {
 .footer a:hover {
   color: var(--color-accent-hover);
   text-decoration: underline;
+}
+
+/* Flow Menu (dropdown linking from the interactive demo to the realistic
+   flows, kept out of the normal document flow so it never splits the
+   toggles from the input) */
+.flow-menu {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 20;
+}
+
+.flow-menu-toggle {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.flow-menu-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.flow-menu-toggle:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.flow-menu[open] .flow-menu-toggle {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.flow-menu-caret {
+  font-size: 0.6rem;
+  transition: transform 0.15s ease;
+}
+
+.flow-menu[open] .flow-menu-caret {
+  transform: rotate(180deg);
+}
+
+.flow-menu-list {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 220px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.flow-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background 0.15s ease;
+}
+
+.flow-menu-item:hover {
+  background: var(--color-bg);
+  text-decoration: none;
+}
+
+/* Behind the scenes sidebar - independently scrollable panel docked to the
+   right edge of the viewport on desktop, so raw request/response JSON can
+   be read without scrolling the main card. */
+.debug-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 420px;
+  overflow-y: auto;
+  background: #1c1917;
+  color: #e7e5e4;
+  padding: 1.5rem;
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.18);
+  z-index: 100;
+  border-left: 1px solid #44403c;
+}
+
+.debug-sidebar[hidden] {
+  display: none;
+}
+
+.debug-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.debug-sidebar-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.debug-sidebar-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.debug-sidebar-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.debug-sidebar-empty {
+  color: rgba(245, 245, 247, 0.6);
+  font-size: 0.875rem;
+}
+
+.debug-sidebar-content .debug-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.debug-sidebar-content .debug-item {
+  background: rgba(255, 255, 255, 0.08);
+  border: 0.5px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 0.875rem;
+}
+
+.debug-sidebar-content .debug-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(245, 245, 247, 0.8);
+  margin-bottom: 0.5rem;
+}
+
+.debug-sidebar-content .debug-pre {
+  background: rgba(0, 0, 0, 0.3);
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.47059;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+  font-family:
+    "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, "Courier New",
+    monospace;
+}
+
+body.has-debug-sidebar {
+  padding-right: 420px;
+}
+
+@media (max-width: 1100px) {
+  .debug-sidebar {
+    position: static;
+    width: 100%;
+    overflow-y: visible;
+    max-height: none;
+    box-shadow: none;
+    border-left: none;
+    border-top: none;
+    border-radius: var(--radius-lg);
+    margin: 0 auto 2rem;
+    max-width: 800px;
+  }
+
+  body.has-debug-sidebar {
+    padding-right: 0;
+  }
+}
+
+/* Auth Flow Pages (Signup / Reset Password) */
+.auth-card {
+  max-width: 560px;
+}
+
+.demo-notice {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.demo-notice strong {
+  color: var(--color-text);
+}
+
+.auth-step[hidden] {
+  display: none;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.field label {
+  font-weight: 500;
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.field input {
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-family: var(--font-body);
+  transition: all 0.2s ease;
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  width: 100%;
+}
+
+.field input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-muted);
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  padding-right: 3rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 0.5rem;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+}
+
+.password-toggle:hover {
+  background: var(--color-bg);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.checkbox-row input {
+  margin-top: 0.2rem;
+  accent-color: var(--color-accent);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.field-error {
+  color: #dc2626;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  min-height: 1.2em;
+}
+
+.signup-btn.full-width {
+  width: 100%;
+}
+
+.auth-secondary-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  font-family: var(--font-body);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.link-btn:hover:not(:disabled) {
+  text-decoration-color: var(--color-accent);
+}
+
+.link-btn:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-links a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.auth-links a:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.demo-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--color-text);
+  color: white;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  z-index: 1000;
+}
+
+.demo-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 768px) {
+  .flow-menu {
+    top: 1rem;
+    right: 1rem;
+  }
+
+  .flow-menu-toggle {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.7rem;
+  }
+
+  .auth-secondary-actions,
+  .auth-links {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
 }
 
 /* About Page Styles */
@@ -1804,5 +2236,60 @@ body:has(.about-page) {
     background: var(--color-bg-card) !important;
     color: var(--color-text) !important;
     border-color: var(--color-border) !important;
+  }
+
+  .demo-notice {
+    background: var(--color-bg-card);
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .field input {
+    background: var(--color-bg-card);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+
+  .field input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .field input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-muted);
+  }
+
+  .flow-menu-toggle {
+    background: var(--color-bg-card);
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .flow-menu-toggle:hover,
+  .flow-menu[open] .flow-menu-toggle {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  .flow-menu-list {
+    background: var(--color-bg-card);
+    border-color: var(--color-border);
+  }
+
+  .flow-menu-item {
+    color: var(--color-text);
+  }
+
+  .flow-menu-item:hover {
+    background: var(--color-bg);
+  }
+
+  .signup-btn.full-width {
+    color: #0c0a09;
+  }
+
+  .demo-toast {
+    background: var(--color-border-strong);
+    color: var(--color-text);
   }
 }

@@ -55,6 +55,20 @@
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="container">
       <main id="main-content" class="signup-card">
+        <details class="flow-menu">
+          <summary class="flow-menu-toggle">
+            More demos <span class="flow-menu-caret">▾</span>
+          </summary>
+          <div class="flow-menu-list">
+            <a href="/signup.html" class="flow-menu-item"
+              >🚀 Signup flow</a
+            >
+            <a href="/reset-password.html" class="flow-menu-item"
+              >🔑 Password reset flow</a
+            >
+          </div>
+        </details>
+
         <div class="demo-title">
           <h2>Email Provider Links Demo</h2>
           <div class="npm-badge-container">
@@ -95,7 +109,6 @@
             class="mode-switch"
             role="group"
             aria-label="Extended mode"
-            style="margin-top: 0.75rem"
           >
             <span class="mode-label" data-mode="standard">Standard</span>
             <label class="switch">
@@ -152,6 +165,7 @@
             <a
               href="https://github.com/MikkelScheike/email-provider-links"
               target="_blank"
+              rel="noopener noreferrer"
               class="repo-badge"
             >
               <span class="repo-text">Library</span>
@@ -160,6 +174,7 @@
             <a
               href="https://github.com/MikkelScheike/email-provider-links-demo"
               target="_blank"
+              rel="noopener noreferrer"
               class="repo-badge"
             >
               <span class="repo-text">Demo</span>
@@ -168,6 +183,7 @@
             <a
               href="https://www.npmjs.com/package/@mikkelscheike/email-provider-links"
               target="_blank"
+              rel="noopener noreferrer"
               class="repo-badge npm"
             >
               <span class="repo-text">NPM</span>
@@ -181,10 +197,37 @@
       <footer class="footer">
         <p>
           Developed by
-          <a href="https://mikkelscheike.com" target="_blank">Mikkel Scheike</a>
+          <a
+            href="https://mikkelscheike.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Mikkel Scheike</a
+          >
         </p>
       </footer>
     </div>
+
+    <!-- Behind the scenes sidebar: shows the raw request/response JSON
+         (standard or extended) without needing to scroll the main card. -->
+    <aside
+      id="debugSidebar"
+      class="debug-sidebar"
+      aria-label="Behind the scenes"
+      hidden
+    >
+      <div class="debug-sidebar-header">
+        <span class="debug-sidebar-title">Behind the scenes</span>
+        <button
+          type="button"
+          class="debug-sidebar-close"
+          id="debugSidebarClose"
+          aria-label="Close behind the scenes panel"
+        >
+          ×
+        </button>
+      </div>
+      <div class="debug-sidebar-content" id="debugSidebarContent"></div>
+    </aside>
 
     <script src="script-api.js"></script>
   </body>

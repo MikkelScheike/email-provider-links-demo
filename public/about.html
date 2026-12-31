@@ -504,7 +504,7 @@
               <p style="margin-bottom: 1rem">Install using npm:</p>
               <div
                 class="install-command"
-                onclick="copyInstallCommand()"
+                id="installCommand"
                 title="Click to copy"
               >
                 <pre><code>npm install @mikkelscheike/email-provider-links</code></pre>
@@ -551,7 +551,7 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
                   ><a
                     href="https://app.warp.dev/referral/LQVRNX"
                     target="_blank"
-                    rel="noopener"
+                    rel="noopener noreferrer"
                     class="tool-link"
                     >Warp</a
                   ></strong
@@ -565,7 +565,7 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
                 <a
                   href="https://app.warp.dev/referral/LQVRNX"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                   class="tool-cta"
                   >Try Warp Terminal →</a
                 >
@@ -579,7 +579,7 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
                   ><a
                     href="https://gitkraken.cello.so/rQGpNxwiUQg"
                     target="_blank"
-                    rel="noopener"
+                    rel="noopener noreferrer"
                     class="tool-link"
                     >GitKraken</a
                   ></strong
@@ -593,7 +593,7 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
                 <a
                   href="https://gitkraken.cello.so/rQGpNxwiUQg"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                   class="tool-cta"
                   >Try GitKraken →</a
                 >
@@ -606,12 +606,19 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
         <div class="navigation-section">
           <div class="primary-nav-buttons">
             <a href="/" class="nav-button primary">← Try the Demo</a>
+            <a href="/signup.html" class="nav-button primary"
+              >🚀 Signup Flow</a
+            >
+            <a href="/reset-password.html" class="nav-button primary"
+              >🔑 Password Reset</a
+            >
             <a href="#top" class="nav-button primary">↑ Back to Top</a>
           </div>
           <div class="external-links">
             <a
               href="https://github.com/MikkelScheike/email-provider-links"
               target="_blank"
+              rel="noopener noreferrer"
               class="nav-button"
             >
               📚 Documentation
@@ -619,6 +626,7 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
             <a
               href="https://www.npmjs.com/package/@mikkelscheike/email-provider-links"
               target="_blank"
+              rel="noopener noreferrer"
               class="nav-button"
             >
               📦 NPM Package
@@ -631,70 +639,16 @@ const resultExtended = await getEmailProvider('user@gmail.com', {
       <footer class="footer">
         <p>
           Developed by
-          <a href="https://mikkelscheike.com" target="_blank">Mikkel Scheike</a>
+          <a
+            href="https://mikkelscheike.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Mikkel Scheike</a
+          >
         </p>
       </footer>
     </div>
 
-    <script>
-      // Copy install command to clipboard
-      function copyInstallCommand() {
-        const command = "npm install @mikkelscheike/email-provider-links";
-
-        if (navigator.clipboard && window.isSecureContext) {
-          // Use modern clipboard API
-          navigator.clipboard
-            .writeText(command)
-            .then(() => {
-              showCopyFeedback();
-            })
-            .catch((err) => {
-              console.error("Failed to copy: ", err);
-              fallbackCopy(command);
-            });
-        } else {
-          // Fallback for older browsers or non-HTTPS
-          fallbackCopy(command);
-        }
-      }
-
-      function fallbackCopy(text) {
-        const textArea = document.createElement("textarea");
-        textArea.value = text;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-999999px";
-        textArea.style.top = "-999999px";
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-
-        try {
-          document.execCommand("copy");
-          showCopyFeedback();
-        } catch (err) {
-          console.error("Fallback copy failed: ", err);
-        }
-
-        document.body.removeChild(textArea);
-      }
-
-      function showCopyFeedback() {
-        const copyText = document.querySelector(".copy-text");
-        const copyIcon = document.querySelector(".copy-icon");
-
-        if (copyText && copyIcon) {
-          const originalText = copyText.textContent;
-          const originalIcon = copyIcon.textContent;
-
-          copyText.textContent = "Copied!";
-          copyIcon.textContent = "✅";
-
-          setTimeout(() => {
-            copyText.textContent = originalText;
-            copyIcon.textContent = originalIcon;
-          }, 2000);
-        }
-      }
-    </script>
+    <script src="script-about.js"></script>
   </body>
 </html>
