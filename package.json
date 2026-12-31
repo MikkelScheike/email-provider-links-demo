@@ -30,7 +30,7 @@
   "dependencies": {
     "@mikkelscheike/email-provider-links": "^6.0.4",
     "express": "^5.3.0",
-    "simple-icons": "^16.35.0"
+    "simple-icons": "^16.42.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
