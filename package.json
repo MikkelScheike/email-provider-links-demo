@@ -4,10 +4,10 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "node server.js",
-    "build": "mkdir -p public && cp index.html about.html signup.html reset-password.html styles.css script-api.js script-signup.js script-reset-password.js microsoftoutlook.svg public/",
-    "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "npm run build && node server.js",
+    "build": "rm -rf public && mkdir -p public/favicons && cp index.html about.html signup.html reset-password.html styles.css script-api.js script-signup.js script-reset-password.js script-about.js site.webmanifest favicon.ico public/ && cp favicons/* public/favicons/",
+    "start": "npm run build && node server.js",
+    "test": "npm run build && node --test"
   },
   "keywords": [
     "email",
@@ -28,7 +28,7 @@
     "url": "https://github.com/MikkelScheike/email-provider-links-demo/issues"
   },
   "dependencies": {
-    "@mikkelscheike/email-provider-links": "^6.0.2",
+    "@mikkelscheike/email-provider-links": "^6.0.4",
     "express": "^5.3.0",
     "simple-icons": "^16.35.0"
   },

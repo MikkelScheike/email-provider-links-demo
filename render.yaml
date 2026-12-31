@@ -3,7 +3,7 @@ services:
     name: email-provider-links-demo
     env: node
     buildCommand: npm ci
-    startCommand: node server.js
+    startCommand: npm start
     envVars:
       - key: NODE_ENV
         value: production

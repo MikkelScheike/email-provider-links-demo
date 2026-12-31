@@ -13,9 +13,34 @@
 
   // Escape user-provided text before it goes into innerHTML.
   function escapeHtml(value) {
-    const div = document.createElement("div");
-    div.textContent = String(value == null ? "" : value);
-    return div.innerHTML;
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function isHttpsUrl(value) {
+    if (typeof value !== "string" || !value) return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }
+
+  function openIsolatedPage(url) {
+    if (!isHttpsUrl(url)) return;
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (opened) {
+      try {
+        opened.opener = null;
+      } catch {
+        // The new page is already isolated by noopener.
+      }
+    }
   }
 
   // Password show/hide toggles
@@ -85,7 +110,7 @@
         (result.proxyService
           ? { companyProvider: result.proxyService }
           : null));
-    const loginUrl = getLoginUrl(result);
+    const loginUrl = isHttpsUrl(getLoginUrl(result)) ? getLoginUrl(result) : null;
     const providerName = provider ? provider.companyProvider : null;
     const logo = getProviderLogo(provider, 36);
     const safeEmail = escapeHtml(email);
@@ -113,7 +138,7 @@
     const goToInboxBtn = document.getElementById("goToInboxBtn");
     if (goToInboxBtn) {
       goToInboxBtn.addEventListener("click", () => {
-        window.open(loginUrl, "_blank", "noopener");
+        openIsolatedPage(loginUrl);
       });
     }
 

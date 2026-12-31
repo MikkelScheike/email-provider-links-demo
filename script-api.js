@@ -18,6 +18,37 @@ if (signupForm) {
   signupForm.setAttribute("novalidate", "novalidate");
 }
 
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isHttpsUrl(value) {
+  if (typeof value !== "string" || !value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function openIsolatedPage(url) {
+  if (!isHttpsUrl(url)) return;
+  const opened = window.open(url, "_blank", "noopener,noreferrer");
+  if (opened) {
+    try {
+      opened.opener = null;
+    } catch {
+      // The new page is already isolated by noopener.
+    }
+  }
+}
+
 // State
 let currentDetectedProvider = null;
 let lastApiDebug = null;
@@ -143,7 +174,9 @@ function isProxyService(provider) {
     "Cloudflare",
   ];
   return proxyServices.some((service) =>
-    provider.companyProvider.toLowerCase().includes(service.toLowerCase()),
+    String(provider.companyProvider)
+      .toLowerCase()
+      .includes(service.toLowerCase()),
   );
 }
 
@@ -158,9 +191,20 @@ function getLoginUrl(result) {
   return null;
 }
 
+function getSafeLoginUrl(result) {
+  const loginUrl = getLoginUrl(result);
+  return isHttpsUrl(loginUrl) ? loginUrl : null;
+}
+
 // Get provider logo
 function getProviderLogo(provider, size = 24) {
   if (!provider) return `<div class="provider-icon fallback">📧</div>`;
+
+  const iconSize = Number(size) === 36 ? 36 : 24;
+  const providerName =
+    provider && typeof provider.companyProvider === "string"
+      ? provider.companyProvider
+      : "";
 
   // Common provider icons (served by our API)
   const iconMap = {
@@ -172,39 +216,39 @@ function getProviderLogo(provider, size = 24) {
     "iCloud Mail": "icloud",
   };
 
-  const iconName = iconMap[provider.companyProvider];
+  const iconName = iconMap[providerName];
   if (iconName) {
-    return `<img src="/api/icon/${iconName}" alt="${provider.companyProvider}" class="provider-icon svg" width="${size}" height="${size}">`;
+    return `<img src="/api/icon/${iconName}" alt="${escapeHtml(providerName)}" class="provider-icon svg" width="${iconSize}" height="${iconSize}">`;
   }
 
   // Emoji fallback for other providers
-  const emoji = provider.companyProvider.includes("Amazon")
+  const emoji = providerName.includes("Amazon")
     ? "📦"
-    : provider.companyProvider.includes("Apple")
+    : providerName.includes("Apple")
       ? "🍎"
       : "📧";
   return `<div class="provider-icon fallback">${emoji}</div>`;
 }
 
 // Call the API to detect email provider
-async function getEmailProvider(email, timeout = 5000) {
+async function getEmailProvider(email) {
   try {
     const response = await fetch("/api/detect-provider", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email, timeout }),
+      body: JSON.stringify({ email }),
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw new Error("Lookup failed");
     }
 
     const result = await response.json();
     return result;
   } catch (error) {
-    console.error("Error calling API:", error);
+    console.error("Error calling API");
     throw error;
   }
 }
@@ -236,6 +280,12 @@ function showProviderDetection(
       const isBusinessEmail =
         detectionMethod && detectionMethod !== "domain_match";
       const isProxy = isProxyService(provider);
+      const providerName = escapeHtml(
+        provider && provider.companyProvider ? provider.companyProvider : "",
+      );
+      const safeMethod = escapeHtml(
+        detectionMethod ? String(detectionMethod).replace("_", " ") : "",
+      );
 
       let cssClass = "detected";
       if (isProxy) {
@@ -248,26 +298,25 @@ function showProviderDetection(
       if (isProxy) {
         subtitle = "Email alias/proxy service";
       } else if (isBusinessEmail) {
-        subtitle =
-          "Business email detected via " + detectionMethod.replace("_", " ");
+        subtitle = "Business email detected via " + safeMethod;
       }
 
       let methodDisplay = "";
       if (detectionMethod && detectionMethod !== "domain_match") {
-        methodDisplay = `<div class="detection-method">${detectionMethod.replace("_", " ")}</div>`;
+        methodDisplay = `<div class="detection-method">${safeMethod}</div>`;
       }
 
       // Add timing info if available
       let timingInfo = "";
       if (meta && meta.detectionTime) {
-        timingInfo = `<div class="detection-method">${meta.detectionTime}</div>`;
+        timingInfo = `<div class="detection-method">${escapeHtml(meta.detectionTime)}</div>`;
       }
 
       content = `
                 <div class="provider-info ${cssClass}">
                     <div class="provider-logo">${logo}</div>
                     <div class="provider-details">
-                        <div class="provider-name">${provider.companyProvider}</div>
+                        <div class="provider-name">${providerName}</div>
                         <div class="provider-subtitle">${subtitle}</div>
                     </div>
                     ${methodDisplay}
@@ -410,6 +459,15 @@ function handleEmailChange() {
   clearResults();
 }
 
+function showLookupError() {
+  resultsSection.innerHTML = `
+            <div class="results-card error">
+                <h3>Error:</h3>
+                <p>Failed to fetch email details.</p>
+            </div>
+        `;
+}
+
 // Handle form submission
 async function handleFormSubmit(event) {
   event.preventDefault();
@@ -453,10 +511,7 @@ async function handleFormSubmit(event) {
 
   // Call the API to get the email details
   try {
-    const requestBody = {
-      email,
-      extended: extendedMode, // Use extended flag from toggle
-    };
+    const requestBody = { email };
     const start = performance.now();
     const response = await fetch("/api/detect-provider", {
       method: "POST",
@@ -468,7 +523,12 @@ async function handleFormSubmit(event) {
 
     const durationMs = Math.round(performance.now() - start);
     const responseText = await response.text();
-    const result = responseText ? JSON.parse(responseText) : null;
+    let result = null;
+    try {
+      result = responseText ? JSON.parse(responseText) : null;
+    } catch {
+      result = null;
+    }
 
     lastApiDebug = {
       url: "/api/detect-provider",
@@ -479,6 +539,12 @@ async function handleFormSubmit(event) {
       durationMs,
       responseText,
     };
+
+    if (!response.ok) {
+      showLookupError();
+      signupBtn.classList.remove("loading");
+      return;
+    }
 
     // Cache the result
     if (!resultCache[email]) {
@@ -502,14 +568,9 @@ async function handleFormSubmit(event) {
       ok: false,
       durationMs: null,
       responseText: null,
-      error: error && error.message ? error.message : String(error),
+      error: "Lookup failed",
     };
-    resultsSection.innerHTML = `
-            <div class="results-card error">
-                <h3>Error:</h3>
-                <p>Failed to fetch email details.</p>
-            </div>
-        `;
+    showLookupError();
   }
 
   // Hide loading state
@@ -524,6 +585,7 @@ function showInlineResults(email) {
   // Small delay to allow fade effect, then update content
   setTimeout(() => {
     let content = "";
+    const safeEmail = escapeHtml(email);
 
     if (
       currentDetectedProvider &&
@@ -537,6 +599,24 @@ function showInlineResults(email) {
         currentDetectedProvider.detectionMethod &&
         currentDetectedProvider.detectionMethod !== "domain_match";
       const isProxy = isProxyService(provider);
+      const providerName = escapeHtml(
+        provider && provider.companyProvider ? provider.companyProvider : "",
+      );
+      const detectionMethod = escapeHtml(
+        currentDetectedProvider.detectionMethod || "domain_match",
+      );
+      const loginUrl = getSafeLoginUrl(currentDetectedProvider);
+      const safeLoginUrl = loginUrl ? escapeHtml(loginUrl) : "Not available";
+      const detectionTime =
+        currentDetectedProvider._meta &&
+        currentDetectedProvider._meta.detectionTime
+          ? escapeHtml(currentDetectedProvider._meta.detectionTime)
+          : "";
+      const libraryVersion =
+        currentDetectedProvider._meta &&
+        currentDetectedProvider._meta.libraryVersion
+          ? escapeHtml(currentDetectedProvider._meta.libraryVersion)
+          : "n/a";
 
       let cardClass = "";
       if (isProxy) {
@@ -551,14 +631,14 @@ function showInlineResults(email) {
                     <div class="results-icon">${logo}</div>
                     <div class="results-title">
                         <h3>Found Your Email Provider</h3>
-                        <p>Email provider detected: ${provider.companyProvider}</p>
+                        <p>Email provider detected: ${providerName}</p>
                     </div>
                 </div>
                 <div class="results-content">
                     ${
                       isProxy
                         ? `
-                        <p>Your email <strong>${email}</strong> uses <strong>${provider.companyProvider}</strong> - an email alias/proxy service that protects your privacy.</p>
+                        <p>Your email <strong>${safeEmail}</strong> uses <strong>${providerName}</strong> - an email alias/proxy service that protects your privacy.</p>
                         <div class="proxy-notice">
                             <div class="proxy-icon">🛡️</div>
                             <div class="proxy-text">
@@ -567,7 +647,7 @@ function showInlineResults(email) {
                         </div>
                     `
                         : `
-                        <p>Your email <strong>${email}</strong> is hosted with <strong>${provider.companyProvider}</strong>.</p>
+                        <p>Your email <strong>${safeEmail}</strong> is hosted with <strong>${providerName}</strong>.</p>
                     `
                     }
                     ${
@@ -578,26 +658,26 @@ function showInlineResults(email) {
                             <div class="detection-summary">
                                 <div class="detail-row">
                                     <span class="detail-label">Provider:</span>
-                                    <span class="detail-value">${provider.companyProvider}</span>
+                                    <span class="detail-value">${providerName}</span>
                                 </div>
                                 <div class="detail-row">
                                     <span class="detail-label">Detection Method:</span>
-                                    <span class="detail-value">${currentDetectedProvider.detectionMethod || "domain_match"}</span>
+                                    <span class="detail-value">${detectionMethod}</span>
                                 </div>
                                 <div class="detail-row">
                                     <span class="detail-label">Login URL:</span>
-                                    <span class="detail-value">${getLoginUrl(currentDetectedProvider) || "Not available"}</span>
+                                    <span class="detail-value">${safeLoginUrl}</span>
                                 </div>
                                 ${
                                   currentDetectedProvider._meta
                                     ? `
                                     <div class="detail-row">
                                         <span class="detail-label">Detection Time:</span>
-                                        <span class="detail-value">${currentDetectedProvider._meta.detectionTime}</span>
+                                        <span class="detail-value">${detectionTime}</span>
                                     </div>
                                     <div class="detail-row">
                                         <span class="detail-label">Library Version:</span>
-                                        <span class="detail-value">${currentDetectedProvider._meta.libraryVersion || "n/a"}</span>
+                                        <span class="detail-value">${libraryVersion}</span>
                                     </div>
                                 `
                                     : ""
@@ -609,10 +689,10 @@ function showInlineResults(email) {
                     }
                 </div>
                 ${
-                  getLoginUrl(currentDetectedProvider)
+                  loginUrl
                     ? `
-<button class="inbox-button" onclick="openEmailInbox(event)">
-                        Go to your ${provider.companyProvider} inbox →
+<button type="button" class="inbox-button">
+                        Go to your ${providerName} inbox →
                     </button>
                 `
                     : `
@@ -624,9 +704,13 @@ function showInlineResults(email) {
     } else {
       // Check if there's an error in the response
       const hasError = currentDetectedProvider && currentDetectedProvider.error;
-      const errorType = hasError ? currentDetectedProvider.error.type : null;
+      const errorType = hasError
+        ? escapeHtml(currentDetectedProvider.error.type || "Error")
+        : null;
       const errorMessage = hasError
-        ? currentDetectedProvider.error.message
+        ? escapeHtml(
+            currentDetectedProvider.error.message || "Invalid email address",
+          )
         : null;
 
       // Show error message if there's an error, otherwise show unknown provider
@@ -642,7 +726,7 @@ function showInlineResults(email) {
                     </div>
                     <div class="results-content">
                         <p><strong>${errorMessage || "Invalid email address"}</strong></p>
-                        <p style="margin-top: 0.5rem; color: #86868b; font-size: 0.9375rem;">Please check your email address and try again.</p>
+                        <p class="inbox-fallback">Please check your email address and try again.</p>
                     </div>
                     <button class="inbox-button disabled" disabled>
                         Invalid email address
@@ -660,7 +744,7 @@ function showInlineResults(email) {
                         </div>
                     </div>
                     <div class="results-content">
-                        <p>Your email <strong>${email}</strong> is from an unknown provider, but we'll still send the verification email!</p>
+                        <p>Your email <strong>${safeEmail}</strong> is from an unknown provider, but we'll still send the verification email!</p>
                     </div>
                     <p class="inbox-fallback">Check your email</p>
                 </div>
@@ -672,22 +756,26 @@ function showInlineResults(email) {
     // content above) so raw request/response JSON can be scrolled on its
     // own, for both standard and extended mode.
     if (behindTheScenesMode && lastApiDebug) {
-      const debugRequest = JSON.stringify(
-        {
-          url: lastApiDebug.url,
-          method: lastApiDebug.method,
-          status: lastApiDebug.status,
-          ok: lastApiDebug.ok,
-          durationMs: lastApiDebug.durationMs,
-          requestBody: lastApiDebug.requestBody,
-        },
-        null,
-        2,
+      const debugRequest = escapeHtml(
+        JSON.stringify(
+          {
+            url: lastApiDebug.url,
+            method: lastApiDebug.method,
+            status: lastApiDebug.status,
+            ok: lastApiDebug.ok,
+            durationMs: lastApiDebug.durationMs,
+            requestBody: lastApiDebug.requestBody,
+          },
+          null,
+          2,
+        ),
       );
-      const debugResponse = JSON.stringify(
-        currentDetectedProvider || { provider: null, email, loginUrl: null },
-        null,
-        2,
+      const debugResponse = escapeHtml(
+        JSON.stringify(
+          currentDetectedProvider || { provider: null, email, loginUrl: null },
+          null,
+          2,
+        ),
       );
 
       showDebugSidebar(`
@@ -708,6 +796,13 @@ function showInlineResults(email) {
 
     providerDetection.innerHTML = content;
 
+    const inboxButton = providerDetection.querySelector(
+      ".inbox-button:not([disabled])",
+    );
+    if (inboxButton) {
+      inboxButton.addEventListener("click", openEmailInbox);
+    }
+
     // Restore opacity after content update
     providerDetection.style.opacity = "1";
 
@@ -721,9 +816,9 @@ function openEmailInbox(event) {
   event.preventDefault();
   event.stopPropagation();
 
-  const loginUrl = getLoginUrl(currentDetectedProvider);
+  const loginUrl = getSafeLoginUrl(currentDetectedProvider);
   if (loginUrl) {
-    window.open(loginUrl, "_blank");
+    openIsolatedPage(loginUrl);
   }
 }
 
@@ -757,11 +852,8 @@ window.addEventListener("load", clearFormOnLoad);
 // Also clear on DOMContentLoaded as backup
 document.addEventListener("DOMContentLoaded", clearFormOnLoad);
 
-// Make functions globally available
-window.openEmailInbox = openEmailInbox;
-
 // Demo: Add some example emails for testing
-console.log("🚀 Email Provider Links Demo loaded with REAL library API!");
+console.log("Email Provider Links Demo loaded with REAL library API!");
 console.log("Backend server is using @mikkelscheike/email-provider-links");
 console.log("Try these emails to see different providers:");
 console.log("- john@gmail.com (Gmail)");
